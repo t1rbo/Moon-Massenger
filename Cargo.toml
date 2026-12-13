@@ -1,0 +1,22 @@
+[package]
+name = "moon"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+online = ["dep:base64", "dep:crypto_box", "dep:serde", "dep:serde_json", "dep:sha2", "dep:x25519-dalek"]
+nearby = ["online", "dep:snow", "dep:argon2", "dep:chacha20poly1305", "dep:zeroize", "dep:hkdf"]
+
+[dependencies]
+base64 = { version = "0.22", optional = true }
+crypto_box = { version = "0.9", features = ["std"], optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+sha2 = { version = "0.11", optional = true }
+x25519-dalek = { version = "2", optional = true }
+snow = { version = "0.10", optional = true }
+argon2 = { version = "0.5", optional = true }
+chacha20poly1305 = { version = "0.10", optional = true }
+zeroize = { version = "1", optional = true }
+hkdf = { version = "0.13", optional = true }

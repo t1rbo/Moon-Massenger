@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10111a">
+  <title>Moon</title>
+  <link rel="stylesheet" href="moon.css">
+  <script type="module" src="moon.js"></script>
+</head>
+<body>
+  <main>
+    <section id="chat-list" class="screen">
+      <header><img class="brand" src="moon-avatar.png" alt=""><h1>Moon</h1><button id="preferences" class="pill">Moon Plus</button></header>
+      <div class="content">
+        <h2>Чаты</h2>
+        <label for="search">Поиск по чатам</label>
+        <input id="search" type="search" placeholder="Имя или @юзернейм">
+        <div id="chats"></div>
+        <form id="new-chat">
+          <label for="contact">Новый локальный чат</label>
+          <div class="row"><input id="contact" placeholder="@username" autocapitalize="none" required><button class="primary">Открыть</button></div>
+        </form>
+      </div>
+      <footer><button id="nearby-link">Рядом</button><button id="online-link">Онлайн</button><button id="profile-link"></button></footer>
+    </section>
+    <section id="online" class="screen" hidden>
+      <header><button class="back" aria-label="К списку чатов">‹</button><h2>Moon Онлайн</h2></header>
+      <div class="content">
+        <form id="online-register">
+          <label for="moon-server">HTTPS-адрес сервера Moon</label>
+          <input id="moon-server" type="url" placeholder="https://moon.example.com" required>
+          <label for="online-name">Твой онлайн-юзернейм</label>
+          <div class="row"><input id="online-name" placeholder="@username" autocapitalize="none" required><button class="primary">Подключить</button></div>
+        </form>
+        <div id="online-account" hidden>
+          <b id="online-handle"></b>
+          <p>Твой контрольный код</p>
+          <output id="online-code" class="security-code"></output>
+        </div>
+        <form id="online-search" hidden>
+          <label for="online-contact">Найти собеседника на этом сервере</label>
+          <div class="row"><input id="online-contact" placeholder="@username" autocapitalize="none" required><button class="primary">Найти</button></div>
+        </form>
+        <form id="online-verify" hidden>
+          <p>Попроси собеседника показать контрольный код лично или прислать его через доверенный канал.</p>
+          <label for="peer-code">Контрольный код собеседника</label>
+          <div class="row"><input id="peer-code" autocapitalize="characters" required><button class="primary">Проверить</button></div>
+        </form>
+      </div>
+    </section>
+    <section id="online-chat" class="screen" hidden>
+      <header><button id="online-back" class="back" aria-label="К поиску пользователей">‹</button><div><h2 id="online-title"></h2><small>Сквозное шифрование · ключ проверен</small></div></header>
+      <div id="online-messages" class="messages" aria-live="polite"></div>
+      <form id="online-composer" class="row">
+        <input id="online-body" aria-label="Сообщение" placeholder="Сообщение" required>
+        <button class="primary" aria-label="Отправить">↑</button>
+      </form>
+    </section>
+    <section id="chat" class="screen" hidden>
+      <header><button class="back" aria-label="К списку чатов">‹</button><span class="avatar" id="chat-avatar" aria-hidden="true"></span><div><h2 id="chat-title"></h2><small id="chat-handle"></small></div></header>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="stickers" class="stickers" hidden></div>
+      <div class="tools">
+        <button id="sticker-toggle" aria-expanded="false">Стикеры</button>
+        <button id="gif-button">GIF</button>
+        <button id="file-button">Файл</button>
+        <input id="gif-file" type="file" accept="image/gif,.gif" hidden>
+        <input id="attachment-file" type="file" hidden>
+      </div>
+      <form id="composer" class="row">
+        <input id="body" placeholder="Сообщение" aria-label="Сообщение" required>
+        <button class="primary" aria-label="Отправить">↑</button>
+      </form>
+    </section>
+    <section id="settings" class="screen" hidden>
+      <header><button class="back" aria-label="К списку чатов">‹</button><h2>Настройки</h2></header>
+      <div class="content">
+        <form id="username-form">
+          <label for="username">Твой юзернейм на этом устройстве</label>
+          <div class="row"><input id="username" autocapitalize="none" required><button class="primary">Сохранить</button></div>
+        </form>
+        <section class="plus">
+          <h2>Moon Plus</h2>
+          <p>Свои шрифты в переписке</p>
+          <strong>300 ₽ <small>/ месяц</small></strong>
+          <button id="activate-fonts" class="primary">Попробовать демо</button>
+          <div id="font-options" hidden>
+            <label for="font-file">Импорт шрифта .ttf или .otf</label>
+            <input id="font-file" type="file" accept=".ttf,.otf">
+            <p id="font-preview">Привет! Увидимся сегодня?</p>
+            <button id="reset-font">Системный шрифт</button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section id="nearby" class="screen" hidden>
+      <header><button id="nearby-back" class="back" aria-label="Закрыть хранилище и вернуться к чатам">‹</button><h2>Рядом</h2><button id="nearby-lock" class="pill" hidden>Закрыть</button></header>
+      <div class="content">
+        <form id="nearby-unlock">
+          <label for="nearby-address">IP-адрес телефона в Wi‑Fi. Для SMS оставь пустым.</label>
+          <input id="nearby-address" inputmode="decimal" placeholder="192.168.1.10">
+          <div id="nearby-new-name"><label for="nearby-name">Имя профиля</label><input id="nearby-name" autocapitalize="none" placeholder="moon_user"></div>
+          <label for="nearby-password">Парольная фраза</label>
+          <input id="nearby-password" type="password" autocomplete="off" required>
+          <button type="submit" class="primary" id="nearby-unlock-button">Открыть хранилище</button>
+        </form>
+        <div id="nearby-open" hidden>
+          <b id="nearby-owner"></b>
+          <details id="nearby-invitation">
+            <summary>Моё приглашение</summary>
+            <img id="nearby-qr" width="240" height="240" alt="QR-код приглашения Moon">
+            <label for="nearby-invite">Код приглашения</label>
+            <input id="nearby-invite" readonly>
+          </details>
+          <form id="nearby-add">
+            <label for="nearby-code">Код приглашения от собеседника</label>
+            <div class="row"><input id="nearby-code" autocomplete="off" placeholder="moon1.…" required><button>Добавить</button></div>
+          </form>
+          <label for="nearby-peers">Собеседник</label>
+          <select id="nearby-peers"></select>
+          <div id="nearby-thread" hidden>
+            <div id="nearby-messages" class="messages" aria-live="polite"></div>
+            <form id="nearby-composer" class="row">
+              <input id="nearby-body" aria-label="Сообщение рядом" placeholder="Сообщение" required>
+              <button class="primary" aria-label="Отправить">↑</button>
+            </form>
+            <details id="nearby-sms">
+              <summary>Запасной режим SMS</summary>
+              <form id="nearby-sms-prepare">
+                <label for="nearby-sms-text">Короткое сообщение</label>
+                <div class="row"><input id="nearby-sms-text" autocomplete="off" required><button>Зашифровать</button></div>
+              </form>
+              <label for="nearby-sms-code" id="nearby-sms-label" hidden>Код для отправки</label>
+              <input id="nearby-sms-code" readonly hidden>
+              <button type="button" id="nearby-sms-copy" hidden>Скопировать для SMS</button>
+              <form id="nearby-sms-import">
+                <label for="nearby-sms-incoming">Код из полученной SMS</label>
+                <div class="row"><input id="nearby-sms-incoming" autocomplete="off" spellcheck="false" placeholder="MOON1:…" required><button>Расшифровать</button></div>
+              </form>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="status" role="status" hidden></div>
+  </main>
+</body>
+</html>

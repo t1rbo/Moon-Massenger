@@ -1,0 +1,16 @@
+/target/
+/src-tauri/target/
+/server/target/
+/moon-server.sqlite3*
+/server/moon-server.sqlite3*
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+online-identity.json
+nearby-vault.json
+profile.json
+attachments/
