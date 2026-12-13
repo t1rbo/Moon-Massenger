@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use moon::{
     nearby::{self, Invite, Packet, VaultFile, VaultKey, PORT},
     online::{encode, new_secret, public_key, random_value},

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use axum::{
     extract::{DefaultBodyLimit, Path, State},
     http::{header::AUTHORIZATION, HeaderMap, StatusCode},

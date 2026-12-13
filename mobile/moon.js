@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 const ui = (id) => document.getElementById(id);
 const core = window.__TAURI__?.core;
 let profile;

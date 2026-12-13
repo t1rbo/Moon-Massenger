@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use moon::{Conversation, Participant};
 use std::io::{self, BufRead};
 

@@ -1,5 +1,7 @@
 # Moon
 
+Исходный код Moon распространяется по лицензии [Mozilla Public License 2.0](LICENSE).
+
 **Early development · Ранняя разработка**
 
 Moon is an experimental Rust messenger for Android and iOS. It supports direct messaging over local Wi-Fi, an encrypted SMS fallback and an optional online server. End-to-end delivery on physical phones and an independent security review are still pending.

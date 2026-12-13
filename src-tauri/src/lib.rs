@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use moon::mobile::{username, validate_message, STICKERS};
 use serde::{Deserialize, Serialize};
 use std::{

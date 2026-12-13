@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use crate::MAX_MESSAGE_BYTES;
 
 pub const STICKERS: [&str; 6] = ["🌙", "✨", "🪐", "👀", "🤍", "🚀"];

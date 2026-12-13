@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 use argon2::Argon2;
 use chacha20poly1305::{
     aead::{Aead, AeadCore, OsRng},
