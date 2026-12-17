@@ -11,7 +11,33 @@
 </head>
 <body>
   <main>
-    <section id="chat-list" class="screen">
+    <section id="local-access" class="screen" hidden aria-labelledby="access-title">
+      <div class="access-panel">
+        <img class="access-moon" src="moon-avatar.png" alt="">
+        <h1 id="access-title">Создай профиль Moon</h1>
+        <p id="access-description">Moon сохранит профиль на этом телефоне. Для регистрации интернет не нужен.</p>
+        <button type="button" id="bio-login" hidden>Войти по биометрии</button>
+        <form id="local-access-form" autocomplete="off">
+          <div id="access-name-field">
+            <label for="access-name">Юзернейм на этом телефоне</label>
+            <input id="access-name" placeholder="@moon_user" autocapitalize="none" spellcheck="false" aria-describedby="access-name-help">
+            <small id="access-name-help">5–24 символа. Начни с латинской буквы, дальше можно добавить цифры и _.</small>
+          </div>
+          <div>
+            <label for="access-password">Парольная фраза</label>
+            <input id="access-password" type="password" autocomplete="off" required>
+          </div>
+          <div id="access-repeat-field">
+            <label for="access-repeat">Повтори парольную фразу</label>
+            <input id="access-repeat" type="password" autocomplete="off">
+          </div>
+          <small id="access-warning">Минимум 12 символов. Если забудешь фразу, восстановить профиль и историю не получится.</small>
+          <p id="access-error" role="alert" hidden></p>
+          <button class="primary" id="access-submit">Создать профиль</button>
+        </form>
+      </div>
+    </section>
+    <section id="chat-list" class="screen" hidden>
       <header><img class="brand" src="moon-avatar.png" alt=""><h1>Moon</h1><button id="preferences" class="pill">Moon Plus</button></header>
       <div class="content">
         <h2>Чаты</h2>
@@ -29,6 +55,7 @@
       <header><button class="back" aria-label="К списку чатов">‹</button><h2>Moon Онлайн</h2></header>
       <div class="content">
         <form id="online-register">
+          <p>Отдельная онлайн-регистрация отправит выбранному серверу юзернейм, публичный ключ и токен доступа.</p>
           <label for="moon-server">HTTPS-адрес сервера Moon</label>
           <input id="moon-server" type="url" placeholder="https://moon.example.com" required>
           <label for="online-name">Твой онлайн-юзернейм</label>
@@ -81,6 +108,13 @@
           <label for="username">Твой юзернейм на этом устройстве</label>
           <div class="row"><input id="username" autocapitalize="none" required><button class="primary">Сохранить</button></div>
         </form>
+        <form id="bio-settings" class="plus" hidden autocomplete="off">
+          <h2>Быстрый вход</h2>
+          <p id="bio-info"></p>
+          <input id="bio-password" type="password" autocomplete="off" placeholder="Парольная фраза Moon" aria-label="Парольная фраза Moon">
+          <button id="bio-change" class="primary"></button>
+        </form>
+        <button id="lock-profile" type="button">Закрыть локальный профиль</button>
         <section class="plus">
           <h2>Moon Plus</h2>
           <p>Свои шрифты в переписке</p>

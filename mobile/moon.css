@@ -5,6 +5,29 @@
 body{margin:0}
 main{max-width:670px;margin:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .screen{display:flex;flex-direction:column;min-height:100dvh;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#local-access {
+  justify-content: center;
+  padding: 28px clamp(18px, 6vw, 36px);
+  background: radial-gradient(ellipse at top, #292640, transparent 55%);
+}
+.access-panel {
+  width: min(100%, 390px);
+  margin: auto;
+  display: grid;
+  gap: 14px;
+}
+.access-moon {
+  width: 78px;
+  border-radius: 50%;
+  justify-self: center;
+  box-shadow: 0 0 45px #b9b0ff24;
+}
+#access-title, #access-description { text-align: center; }
+#access-description { color: var(--muted); }
+#local-access-form { display: grid; gap: 16px; }
+#local-access-form small { display: block; margin-top: 5px; }
+#access-error { color: #ffb9bd; }
+#access-submit { min-height: 50px; }
 header,footer{display:flex;align-items:center;gap:12px;padding:14px 16px}
 header{border-bottom:1px solid var(--line)}
 footer{border-top:1px solid var(--line);justify-content:space-between;color:var(--muted);margin-top:auto}

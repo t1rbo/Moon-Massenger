@@ -24,7 +24,7 @@ function status(value, persistent = false) {
 }
 
 function show(id) {
-  for (const name of ["chat-list", "chat", "settings", "online", "online-chat", "nearby"]) ui(name).hidden = name !== id;
+  for (const name of ["local-access", "chat-list", "chat", "settings", "online", "online-chat", "nearby"]) ui(name).hidden = name !== id;
   if (id !== "online-chat") clearInterval(onlineTimer);
 }
 
@@ -70,13 +70,14 @@ function renderChat() {
       const bytes = new Intl.NumberFormat("ru").format(message.attachment.bytes);
       bubble.textContent = `${message.text}\n${bytes} Б`;
       if (message.kind === "gif") {
-        core.invoke("gif_path", { id: message.attachment.id }).then((path) => {
+        core.invoke("gif_data", { id: message.attachment.id }).then((bytes) => {
+          if (!bubble.isConnected) return;
           const gif = item("img", "");
           gif.src = core.convertFileSrc(path);
           gif.alt = message.text;
           gif.addEventListener("load", () => { feed.scrollTop = feed.scrollHeight; });
           bubble.replaceChildren(gif);
-        }).catch(() => {});
+        }).catch(() => { bubble.append(item("small", " · Предпросмотр недоступен")); });
       }
     }
     feed.append(bubble);
@@ -131,7 +132,34 @@ async function attach(file, gif, target) {
   }
 }
 
+async function setupBiometry() {
+  const panel = ui("bio-settings");
+  const input = ui("bio-password");
+  input.value = "";
+  panel.hidden = true;
+  const state = await core.invoke("biometric_status").catch(() => null);
+  if (!state || (!state.available && !state.enabled)) return;
+  panel.hidden = false;
+  input.hidden = state.enabled;
+  input.required = !state.enabled;
+  ui("bio-info").textContent = state.enabled
+    ? "Биометрия включена. Парольная фраза по-прежнему работает."
+    : "Подтверди парольную фразу. Открыть профиль сможет любой, чья биометрия добавлена на этом телефоне.";
+  ui("bio-change").textContent = state.enabled ? "Отключить биометрию" : "Включить биометрию";
+  panel.onsubmit = (event) => {
+    event.preventDefault();
+    action(async () => {
+      const password = state.enabled ? null : input.value;
+      input.value = "";
+      await core.invoke("biometric_change", { password });
+      await setupBiometry();
+      status(state.enabled ? "Быстрый вход отключён" : "Быстрый вход включён");
+    });
+  };
+}
+
 function settings() {
+  setupBiometry();
   ui("username").value = profile.username;
   show("settings");
 }
@@ -398,17 +426,100 @@ function setupNearby() {
   };
 }
 
+function requestLocalAccess(mode) {
+  const creating = mode === "create";
+  const login = mode === "login";
+  ui("access-name-field").hidden = !creating;
+  ui("access-name").required = creating;
+  ui("access-repeat-field").hidden = login;
+  ui("access-repeat").required = !login;
+  ui("access-warning").hidden = login;
+  if (login) {
+    ui("access-title").textContent = "Войти в Moon";
+    ui("access-description").textContent = "Введи парольную фразу, чтобы открыть профиль и локальные чаты.";
+    ui("access-submit").textContent = "Открыть профиль";
+  } else if (!creating) {
+    ui("access-title").textContent = "Защити свой профиль";
+    ui("access-description").textContent = "Moon нашёл профиль на телефоне. Задай парольную фразу, чтобы зашифровать его вместе с историей чатов.";
+    ui("access-submit").textContent = "Зашифровать профиль";
+  }
+  show("local-access");
+  const bio = ui("bio-login");
+  if (login) {
+    core.invoke("biometric_status").then((state) => {
+      bio.hidden = !(state.enabled && state.available);
+    }).catch(() => { bio.hidden = true; });
+    bio.onclick = async () => {
+      const submit = ui("access-submit");
+      if (submit.disabled) return;
+      submit.disabled = bio.disabled = true;
+      ui("access-error").hidden = true;
+      ui("access-password").value = "";
+      try {
+        await core.invoke("biometric_login");
+        await openChats();
+      } catch (reason) {
+        ui("access-error").textContent = String(reason);
+        ui("access-error").hidden = false;
+      } finally {
+        submit.disabled = bio.disabled = false;
+      }
+    };
+  }
+  ui("local-access-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const button = ui("access-submit");
+    if (button.disabled) return;
+    const password = ui("access-password");
+    const repeat = ui("access-repeat");
+    const error = ui("access-error");
+    error.hidden = true;
+    if (!login && password.value !== repeat.value) {
+      error.textContent = "Парольные фразы не совпадают.";
+      error.hidden = false;
+      repeat.focus();
+      return;
+    }
+    button.disabled = bio.disabled = true;
+    try {
+      await core.invoke("unlock_profile", {
+        mode, name: ui("access-name").value, password: password.value,
+      });
+      ui("local-access-form").reset();
+      await openChats();
+    } catch (reason) {
+      error.textContent = String(reason);
+      error.hidden = false;
+    } finally {
+      password.value = "";
+      repeat.value = "";
+      button.disabled = bio.disabled = false;
+    }
+  };
+}
+
 async function start() {
   if (!core) {
     status("Запустите Moon через мобильную оболочку Tauri.", true);
     return;
   }
+  const mode = await core.invoke("profile_mode");
+  if (mode === "open") await openChats();
+  else requestLocalAccess(mode);
+}
+
+async function openChats() {
   let stickers;
   [profile, stickers] = await core.invoke("snapshot");
   renderList();
+  show("chat-list");
+  for (const back of document.querySelectorAll(".back")) back.onclick = () => { ui("bio-password").value = ""; show("chat-list"); };
   setupOnline();
   setupNearby();
-  for (const back of document.querySelectorAll(".back")) back.onclick = () => show("chat-list");
+  ui("lock-profile").onclick = () => action(async () => {
+    await core.invoke("lock_profile");
+    window.location.reload();
+  });
   ui("search").oninput = renderList;
   ui("preferences").onclick = settings;
   ui("profile-link").onclick = settings;

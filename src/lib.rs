@@ -7,6 +7,8 @@ pub mod online;
 #[cfg(feature = "nearby")]
 pub mod nearby;
 #[cfg(feature = "nearby")]
+pub mod attachments;
+#[cfg(feature = "nearby")]
 pub mod sms;
 
 pub const MAX_MESSAGE_BYTES: usize = 4096;

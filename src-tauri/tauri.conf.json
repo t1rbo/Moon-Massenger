@@ -7,11 +7,7 @@
     "withGlobalTauri": true,
     "windows": [{ "title": "Moon", "width": 420, "height": 760 }],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: asset: http://asset.localhost https://asset.localhost; font-src 'self' blob:; connect-src ipc: http://ipc.localhost",
-      "assetProtocol": {
-        "enable": true,
-        "scope": ["$APPDATA/attachments/*.gif"]
-      }
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' blob:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": { "active": true, "icon": ["icons/icon.png"] }
