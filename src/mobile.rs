@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use crate::MAX_MESSAGE_BYTES;
 
-pub const STICKERS: [&str; 6] = ["🌙", "✨", "🪐", "👀", "🤍", "🚀"];
+pub const STICKERS: [&str; 10] = ["🌙", "✨", "🪐", "👀", "🤍", "🚀", "🌙💤", "🪐💫", "💜✨", "🚀🌟"];
 
 pub fn username(value: &str) -> Result<String, &'static str> {
     let value = value.trim();
@@ -37,7 +37,8 @@ mod tests {
 
     #[test]
     fn validates_stickers_and_text_separately() {
-        assert!(validate_message("sticker", "🌙").is_ok());
+        for id in STICKERS { assert!(validate_message("sticker", id).is_ok()); }
+        assert!(validate_message("sticker", "https://example.org/file.svg").is_err());
         assert!(validate_message("sticker", "hello").is_err());
         assert!(validate_message("text", "  ").is_err());
         assert!(validate_message("gif", "untrusted URL").is_err());

@@ -55,6 +55,59 @@ function renderList() {
   if (!ui("chats").childElementCount) ui("chats").append(item("small", "Чаты не найдены"));
 }
 
+// Only these bundled illustrations can be rendered. Messages carry a short ID.
+const motionPack = new Map([
+  ["🌙💤", ["Сонная Луна", "doze", `
+    <path fill="#fff2b0" d="M68 19a42 42 0 1 0 33 64Q60 87 50 53Q45 31 68 19Z"/>
+    <path fill="#ffc688" d="M19 53Q27 103 87 86L101 83A42 42 0 0 1 19 53"/>
+    <path d="M30 62q5 7 10 0m10 4q5 7 10 0" stroke="#493250" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="31" cy="72" rx="6" ry="3" fill="#ffa58e"/>
+    <path class="accent" d="M68 48h10l-10 12h10m6-35h15L84 42h15" stroke="#c3bbff" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`]],
+  ["🪐💫", ["На орбите", "orbit", `
+    <circle cx="60" cy="60" r="34" fill="#a99aff"/>
+    <path fill="#786ade" d="M36 36Q27 80 78 71L94 62A34 34 0 0 1 36 36"/>
+    <path d="M32 41q17 8 42-11" stroke="#dfd5ff" stroke-width="6" fill="none"/>
+    <path d="M27 56C-38 117 158 44 89 41" fill="none" stroke="#ffdf99" stroke-width="6" stroke-linecap="round"/>
+    <g class="accent"><circle cx="103" cy="38" r="8" fill="#fff4bf"/><circle cx="100" cy="35" r="3" fill="white"/></g>`]],
+  ["💜✨", ["Пульс", "beat", `
+    <path fill="#ca92ff" d="M60 101C46 91 12 67 16 43C19 22 46 17 60 37C74 17 101 22 104 43C108 67 74 91 60 101"/>
+    <path fill="#9a6bfa" d="M22 64Q65 103 104 44Q108 67 60 101Q30 79 22 64"/>
+    <path d="M28 46q2-10 12-11" stroke="#ffe5ff" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path class="accent" fill="#fff5bc" d="M86 13l4 14 13 4-13 4-4 15-4-15-14-4 14-4Z"/>`]],
+  ["🚀🌟", ["Старт", "lift", `
+    <g transform="rotate(36 60 60)">
+      <path class="accent" fill="#ffb05c" d="M46 74Q44 92 60 111Q76 92 74 74"/>
+      <path fill="#fff3a2" d="M52 76L60 97L68 76"/>
+      <path fill="#a688ff" d="M44 49Q25 58 29 90L48 76H72L91 90Q95 58 76 49"/>
+      <path fill="#f5efff" d="M60 11Q33 32 45 78H75Q87 32 60 11"/>
+      <path fill="#ef8da9" d="M60 11Q52 17 47 30H73Q68 17 60 11"/>
+      <circle cx="60" cy="49" r="10" stroke="#6554ae" stroke-width="4" fill="#77dcff"/>
+      <circle cx="57" cy="46" r="3" fill="white"/>
+    </g>`]],
+]);
+
+function animatedSticker(id, replay) {
+  const entry = motionPack.get(id);
+  if (!entry) return null;
+  const [title, motion, drawing] = entry;
+  const node = item(replay ? "button" : "span", "", "motion " + motion);
+  node.title = title;
+  node.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <path class="glint" fill="#fff4b5" d="M19 16l2 7 7 2-7 2-2 7-2-7-7-2 7-2Zm80 67 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+    <g class="figure">${drawing}</g></svg>`;
+  if (replay) {
+    node.type = "button";
+    node.setAttribute("aria-label", title + " · Повторить анимацию");
+    node.onclick = () => {
+      for (const animation of node.getAnimations({ subtree: true })) {
+        animation.currentTime = 0;
+        animation.play();
+      }
+    };
+  }
+  return node;
+}
+
 function renderChat() {
   const chat = profile.chats.find((entry) => entry.username === active);
   const feed = ui("messages");
@@ -65,7 +118,11 @@ function renderChat() {
   if (!chat.messages.length) feed.append(item("p", "Здесь появятся сообщения", "empty"));
   for (const message of chat.messages) {
     const bubble = item("div", message.text, "bubble");
-    if (message.kind === "sticker") bubble.classList.add("sticker");
+    if (message.kind === "sticker") {
+      bubble.classList.add("sticker");
+      const art = animatedSticker(message.text, true);
+      if (art) bubble.replaceChildren(art);
+    }
     if (message.attachment) {
       const bytes = new Intl.NumberFormat("ru").format(message.attachment.bytes);
       bubble.textContent = `${message.text}\n${bytes} Б`;
@@ -73,7 +130,9 @@ function renderChat() {
         core.invoke("gif_data", { id: message.attachment.id }).then((bytes) => {
           if (!bubble.isConnected) return;
           const gif = item("img", "");
-          gif.src = core.convertFileSrc(path);
+          const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/gif" }));
+          gif.onload = gif.onerror = () => URL.revokeObjectURL(url);
+          gif.src = url;
           gif.alt = message.text;
           gif.addEventListener("load", () => { feed.scrollTop = feed.scrollHeight; });
           bubble.replaceChildren(gif);
@@ -555,7 +614,9 @@ async function openChats() {
   };
   for (const sticker of stickers) {
     const button = item("button", sticker);
-    button.setAttribute("aria-label", "Отправить стикер " + sticker);
+    const art = animatedSticker(sticker, false);
+    if (art) button.replaceChildren(art);
+    button.setAttribute("aria-label", "Отправить стикер " + (art?.title || sticker));
     button.onclick = () => action(() => send("sticker", sticker, active));
     ui("stickers").append(button);
   }

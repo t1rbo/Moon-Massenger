@@ -244,7 +244,7 @@ fn chat<'a>(profile: &'a mut Profile, name: &str) -> Result<&'a mut Chat> {
 }
 
 #[tauri::command]
-fn snapshot(state: State<'_, Mutex<Store>>) -> Result<(Profile, [&'static str; 6])> {
+fn snapshot(state: State<'_, Mutex<Store>>) -> Result<(Profile, [&'static str; STICKERS.len()])> {
     Ok((lock(&state)?.profile.clone(), STICKERS))
 }
 

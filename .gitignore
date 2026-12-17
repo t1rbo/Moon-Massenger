@@ -14,3 +14,8 @@ online-identity.json
 nearby-vault.json
 profile.json
 attachments/
+
+*.dpapi
+*.pfx
+*.apk
+*.idsig

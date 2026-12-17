@@ -81,3 +81,29 @@ footer button{color:var(--accent);max-width:65%;overflow-wrap:anywhere}
 #font-options{display:grid;gap:9px}
 #font-preview{font-family:var(--chat-font);padding:10px;background:var(--panel);border-radius:10px}
 #status{position:fixed;z-index:1;left:50%;bottom:max(82px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:#34324b;border:1px solid #545173;padding:9px 13px;border-radius:12px}
+
+#stickers { display:grid; grid-template-columns:repeat(5,1fr); flex-shrink:0 }
+#stickers button { display:grid; place-items:center; padding:3px; min-width:0 }
+.motion { display:block; width:100%; max-width:58px; border:0; padding:0; background:none }
+button.motion { width:116px; max-width:100% }
+.motion svg { display:block; width:100%; overflow:visible }
+.motion g,.motion .accent,.motion .glint { transform-box:fill-box; transform-origin:center }
+@media (prefers-reduced-motion:no-preference) {
+  .motion .figure,.motion .accent,.motion .glint { animation:1.6s ease-in-out 2 both }
+  .doze .figure { animation-name:sway }
+  .doze .accent { animation-name:dream }
+  .orbit .figure { animation-name:tilt }
+  .orbit .accent { animation-name:satellite }
+  .beat .figure { animation-name:pulse }
+  .beat .accent,.motion .glint { animation-name:twinkle }
+  .lift .figure { animation-name:launch }
+  .lift .accent { animation:flame .2s ease-in-out 16 both; transform-origin:top }
+}
+@keyframes sway { 50% { transform:translateY(5px) rotate(-9deg) } }
+@keyframes dream { 70% { transform:translate(5px,-12px); opacity:.2 } }
+@keyframes tilt { 50% { transform:rotate(16deg) } }
+@keyframes satellite { 50% { transform:translate(-82px,39px) } }
+@keyframes pulse { 18%,50% { transform:scale(1.15) } 34%,70% { transform:scale(.94) } }
+@keyframes twinkle { 50% { opacity:.22; transform:scale(.74) } }
+@keyframes launch { 25% { transform:translate(-6px,9px) } 60% { transform:translate(9px,-13px) } }
+@keyframes flame { 50% { transform:scaleY(.64) } }
