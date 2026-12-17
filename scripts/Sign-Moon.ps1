@@ -23,7 +23,11 @@ $null = New-Item -ItemType Directory -Path $tmp
 try {
     Copy-Item -LiteralPath $Apk -Destination "$tmp/input.apk"
     if ((Get-FileHash "$tmp/input.apk").Hash -ne $ExpectedSha256) { throw 'Build hash mismatch' }
-    $info = & "$BuildTools/aapt.exe" dump badging "$tmp/input.apk"
+    # Native Android tools on Windows may reject an absolute path containing Cyrillic.
+    Push-Location -LiteralPath $tmp
+    try {
+        $info = & "$BuildTools/aapt.exe" dump badging input.apk
+    } finally { Pop-Location }
     if ($LASTEXITCODE -or ($info -match '^application-debuggable') -or !($info -match "^native-code:.*'arm64-v8a'")) {
         throw 'Release ARM64 APK required'
     }
@@ -32,7 +36,10 @@ try {
     }
     $code = [int]$Matches[1]
     if ($code -le $PreviousCode -or $Matches[2] -ne $version) { throw 'Unexpected version or downgrade' }
-    & "$BuildTools/zipalign.exe" -c -P 16 4 "$tmp/input.apk"
+    Push-Location -LiteralPath $tmp
+    try {
+        & "$BuildTools/zipalign.exe" -c -P 16 4 input.apk
+    } finally { Pop-Location }
     if ($LASTEXITCODE) { throw 'Invalid APK alignment' }
     $secret = Get-Content "$identity/pass.dpapi" -Raw | ConvertTo-SecureString
     try {
