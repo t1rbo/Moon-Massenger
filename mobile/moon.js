@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { createAudio, timeline } from "./audio.js";
 const ui = (id) => document.getElementById(id);
 const core = window.__TAURI__?.core;
 let profile;
@@ -16,6 +17,80 @@ let nearbySending = false;
 let nearbyFeed;
 let nearbyRevision = 0;
 
+const audio = createAudio({
+  notify: status,
+  async sendSignal({mode, peer}, text) {
+    if (mode === "nearby") return core.invoke("nearby_signal", {key:peer, text});
+    return core.invoke("send_text", {name:peer, text});
+  },
+  async transmit({mode, peer}, parts, session) {
+    if (mode === "local") return send("voice", parts[0], peer);
+    if (mode === "nearby") {
+      renderNearby(await core.invoke("nearby_queue", {key:peer, text:parts[0]}));
+      tickNearby();
+      return;
+    }
+    session.cursor ??= 0;
+    while (session.cursor < parts.length) {
+      await core.invoke("send_text", {name:peer, text:parts[session.cursor]});
+      session.cursor++;
+    }
+    refreshThread();
+  }
+});
+
+function onlineTarget(name) {
+  return {mode:"online", peer:name, label:"@" + name};
+}
+
+function nearbyTarget(key) {
+  const contact = nearbyView?.contacts.find(c => c.invite.key === key);
+  if (!contact || !nearbyView.invite) return null;
+  return {mode:"nearby", peer:key, label:"@" + contact.invite.name};
+}
+
+function drawThread(feed, messages, target) {
+  const rows = timeline(messages, text => audio.incoming(target, text));
+  const state = JSON.stringify(rows);
+  if (feed._rendered === state) return;
+  feed._rendered = state;
+  audio.clearPlayback();
+  feed.replaceChildren(...rows.map(note => {
+    const bubble = item("div", note.text, note.mine ? "bubble" : "bubble incoming");
+    audio.renderNote(bubble, note);
+    if (note.mine && "delivered" in note) bubble.append(item("small", note.delivered ? " · Доставлено" : " · В очереди"));
+    return bubble;
+  }));
+  if (!rows.length) feed.append(item("p", "Сообщений пока нет", "empty"));
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function pollSignals() {
+  if (!nearbyView?.invite || ui("nearby").hidden || document.hidden) return;
+  const revision = nearbyRevision;
+  try {
+    const signals = await core.invoke("nearby_signals");
+    if (revision !== nearbyRevision || ui("nearby").hidden || document.hidden) return;
+    for (const [key, text] of signals) {
+      const target = nearbyTarget(key);
+      if (target) audio.incoming(target, text);
+    }
+  } catch (error) { status(String(error)); }
+}
+
+function setupAudio() {
+  ui("chat-voice").onclick = () => audio.record({mode:"local", peer:active, label:ui("chat-title").textContent});
+  ui("online-voice").onclick = () => audio.record(onlineTarget(onlinePeer));
+  ui("online-call").onclick = () => audio.call(onlineTarget(onlinePeer));
+  for (const [id, method] of [["nearby-voice","record"], ["nearby-call","call"]]) {
+    ui(id).onclick = () => {
+      const target = nearbyTarget(ui("nearby-peers").value);
+      if (target) audio[method](target);
+    };
+  }
+  setInterval(pollSignals, 750);
+}
+
 function status(value, persistent = false) {
   clearTimeout(toast);
   ui("status").textContent = value;
@@ -24,6 +99,7 @@ function status(value, persistent = false) {
 }
 
 function show(id) {
+  audio.shutdown();
   for (const name of ["local-access", "chat-list", "chat", "settings", "online", "online-chat", "nearby"]) ui(name).hidden = name !== id;
   if (id !== "online-chat") clearInterval(onlineTimer);
 }
@@ -47,7 +123,8 @@ function renderList() {
     if (!`${chat.title} @${chat.username}`.toLowerCase().includes(query)) continue;
     const row = item("button", "", "chat-row");
     const details = item("div", "");
-    details.append(item("b", chat.title), item("small", chat.messages.at(-1)?.text ?? "Сообщений пока нет"));
+    const last = chat.messages.at(-1);
+    details.append(item("b", chat.title), item("small", last?.kind === "voice" ? "Голосовое сообщение" : last?.text ?? "Сообщений пока нет"));
     row.append(item("span", initials(chat), "avatar"), details);
     row.addEventListener("click", () => enter(chat.username));
     ui("chats").append(row);
@@ -109,6 +186,7 @@ function animatedSticker(id, replay) {
 }
 
 function renderChat() {
+  audio.clearPlayback();
   const chat = profile.chats.find((entry) => entry.username === active);
   const feed = ui("messages");
   ui("chat-avatar").textContent = initials(chat);
@@ -117,7 +195,8 @@ function renderChat() {
   feed.replaceChildren();
   if (!chat.messages.length) feed.append(item("p", "Здесь появятся сообщения", "empty"));
   for (const message of chat.messages) {
-    const bubble = item("div", message.text, "bubble");
+    const bubble = item("div", message.kind === "voice" ? "Голосовое" : message.text, "bubble");
+    if (message.kind === "voice") audio.renderNote(bubble, timeline([message], () => {})[0]);
     if (message.kind === "sticker") {
       bubble.classList.add("sticker");
       const art = animatedSticker(message.text, true);
@@ -245,10 +324,7 @@ async function refreshThread() {
     const encoded = JSON.stringify(messages);
     if (onlineHistory === encoded) return;
     onlineHistory = encoded;
-    const feed = ui("online-messages");
-    feed.replaceChildren(...messages.map(({text, mine}) => item("p", text, mine ? "bubble" : "bubble incoming")));
-    if (!messages.length) feed.append(item("p", "Сообщений пока нет", "empty"));
-    feed.scrollTop = feed.scrollHeight;
+    drawThread(ui("online-messages"), messages, onlineTarget(name));
   } catch (error) {
     if (!ui("online-chat").hidden && onlinePeer === name) status(String(error));
   } finally {
@@ -262,6 +338,7 @@ function enterOnline(name) {
   onlineHistory = undefined;
   ui("online-body").value = "";
   ui("online-title").textContent = "@" + name;
+  ui("online-messages")._rendered = undefined;
   ui("online-messages").replaceChildren();
   ui("online-verify").hidden = true;
   show("online-chat");
@@ -330,6 +407,7 @@ function renderNearby(view) {
   ui("nearby-owner").textContent = unlocked ? "@" + view.name : "";
   ui("nearby-invitation").hidden = !view.invite;
   ui("nearby-composer").hidden = !view.invite;
+  ui("nearby-audio").hidden = !view.invite;
   const invite = ui("nearby-invite");
   if (invite.value !== (view.invite ?? "")) {
     invite.value = view.invite ?? "";
@@ -355,14 +433,8 @@ function renderNearbyFeed() {
   const state = JSON.stringify([selected, contact?.messages]);
   if (nearbyFeed === state) return;
   nearbyFeed = state;
-  const feed = ui("nearby-messages");
-  feed.replaceChildren(...(contact?.messages ?? []).map(({packet, mine, delivered}) => {
-    const bubble = item("p", packet.text, mine ? "bubble" : "bubble incoming");
-    if (mine) bubble.append(item("small", delivered ? " · Доставлено" : " · В очереди"));
-    return bubble;
-  }));
-  if (!feed.childElementCount) feed.append(item("p", "Сообщений пока нет", "empty"));
-  feed.scrollTop = feed.scrollHeight;
+  const rows = (contact?.messages ?? []).map(({packet,mine,delivered}) => ({text:packet.text,mine,delivered}));
+  drawThread(ui("nearby-messages"), rows, nearbyTarget(selected));
 }
 
 async function updateNearby() {
@@ -573,6 +645,7 @@ async function openChats() {
   renderList();
   show("chat-list");
   for (const back of document.querySelectorAll(".back")) back.onclick = () => { ui("bio-password").value = ""; show("chat-list"); };
+  setupAudio();
   setupOnline();
   setupNearby();
   ui("lock-profile").onclick = () => action(async () => {

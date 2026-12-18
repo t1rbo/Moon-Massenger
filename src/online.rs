@@ -7,7 +7,7 @@ use crypto_box::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::mobile::validate_message;
+use crate::mobile::validate_wire;
 
 pub const MAX_CIPHERTEXT_BYTES: usize = 26_000;
 
@@ -83,7 +83,7 @@ fn cipher(secret: &str, peer: &str) -> Result<SalsaBox, &'static str> {
 }
 
 pub fn encrypt(secret: &str, peer: &str, from: &str, to: &str, text: &str) -> Result<Envelope, &'static str> {
-    validate_message("text", text)?;
+    validate_wire(text, false)?;
     let plaintext = Plaintext { id: random_value::<16>(), from: from.into(), to: to.into(), text: text.into() };
     let bytes = serde_json::to_vec(&plaintext).map_err(|_| "Ошибка кодирования")?;
     let nonce = SalsaBox::generate_nonce(&mut OsRng);
@@ -100,13 +100,23 @@ pub fn decrypt(secret: &str, peer: &str, envelope: &Envelope) -> Result<String, 
     if body.id != envelope.id || body.from != envelope.from || body.to != envelope.to {
         return Err("Адреса или идентификатор сообщения не совпадают");
     }
-    validate_message("text", &body.text)?;
+    validate_wire(&body.text, false)?;
     Ok(body.text)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn online_audio_fragment_fits_server_envelope() {
+        let (a,b) = (new_secret(),new_secret());
+        let payload = format!("{}{}",crate::mobile::VOICE, "B".repeat(20_100));
+        let enc = encrypt(&a,&public_key(&b).unwrap(),"alice","bob_1",&payload).unwrap();
+        assert!(decode(&enc.ciphertext).unwrap().len() <= MAX_CIPHERTEXT_BYTES);
+        assert!(serde_json::to_vec(&enc).unwrap().len() < 40 * 1024);
+        assert_eq!(decrypt(&b,&public_key(&a).unwrap(),&enc).unwrap(),payload);
+    }
 
     #[test]
     fn authenticates_message_and_endpoints() {

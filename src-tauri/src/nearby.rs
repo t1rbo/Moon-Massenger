@@ -47,6 +47,7 @@ struct Session {
     address: Option<Ipv4Addr>,
     data: Data,
     sending: bool,
+    signals: Vec<(String, String)>,
 }
 
 #[derive(Clone)]
@@ -125,6 +126,11 @@ fn listen(nearby: Nearby, listener: TcpListener, id: String) {
             |key, packet| {
                 let mut state = nearby.session.lock().map_err(|_| "Хранилище недоступно")?;
                 let session = state.as_mut().filter(|s| s.id == id).ok_or("Хранилище закрыто")?;
+                if packet.text.starts_with(moon::mobile::CALL) {
+                    if session.signals.len() >= 32 { session.signals.remove(0); }
+                    session.signals.push((key.into(), packet.text));
+                    return Ok(());
+                }
                 let mut data = session.data.clone();
                 let contact = data.contacts.iter_mut().find(|c| c.invite.key == key).ok_or("Контакт не добавлен")?;
                 if !contact.messages.iter().any(|entry| !entry.mine && entry.packet.id == packet.id) {
@@ -172,7 +178,7 @@ fn unlock(nearby: Nearby, password: Zeroizing<String>, name: String, address: St
         Ok(listener)
     }).transpose()?;
     let id = random_value::<16>();
-    let session = Session { id: id.clone(), salt, key, address: ip, data, sending: false };
+    let session = Session { id: id.clone(), salt, key, address: ip, data, sending: false, signals: Vec::new() };
     if file.is_none() {
         save(&nearby.file, &session, &session.data)?;
     }
@@ -225,6 +231,28 @@ pub fn nearby_add(state: State<'_, Nearby>, invitation: String) -> Result<View> 
         session.data = data;
     }
     state.view()
+}
+
+// Call invitations expire in memory. Never put them into the offline delivery queue.
+#[tauri::command]
+pub async fn nearby_signal(state: State<'_, Nearby>, key: String, text: String) -> Result<()> {
+    if !text.starts_with(moon::mobile::CALL) { return Err("Неверный вызов".into()); }
+    let packet = Packet::new(text).map_err(error)?;
+    let (secret, peer) = {
+        let guard = state.session.lock().map_err(error)?;
+        let session = guard.as_ref().filter(|s| s.address.is_some()).ok_or("Подключись к Wi-Fi")?;
+        let contact = session.data.contacts.iter().find(|c| c.invite.key == key).ok_or("Нет контакта")?;
+        (Zeroizing::new(session.data.secret.clone()), contact.invite.clone())
+    };
+    tauri::async_runtime::spawn_blocking(move || nearby::send(&secret, &peer, &packet)
+        .map_err(|_| "Собеседник недоступен. Откройте «Рядом» на обоих телефонах.".to_string()))
+        .await.map_err(error)?
+}
+
+#[tauri::command]
+pub fn nearby_signals(state: State<'_, Nearby>) -> Result<Vec<(String, String)>> {
+    let mut state = state.session.lock().map_err(error)?;
+    Ok(state.as_mut().map(|s| std::mem::take(&mut s.signals)).unwrap_or_default())
 }
 
 #[tauri::command]

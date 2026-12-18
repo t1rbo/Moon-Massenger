@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Moon использует микрофон для голосовых сообщений и аудиозвонков.</string>
   <key>NSFaceIDUsageDescription</key>
   <string>Face ID открывает локальный профиль Moon на этом iPhone.</string>
   <key>NSLocalNetworkUsageDescription</key>

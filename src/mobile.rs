@@ -15,8 +15,30 @@ pub fn username(value: &str) -> Result<String, &'static str> {
     Ok(value.to_ascii_lowercase())
 }
 
+pub const VOICE: &str = "~moon.audio.1/";
+pub const CALL: &str = "~moon.call.1/";
+pub const VOICE_LIMIT: usize = 700_000;
+
+// Media uses a restricted ASCII alphabet so JSON escaping cannot inflate frames.
+pub fn validate_wire(text: &str, nearby: bool) -> Result<(), &'static str> {
+    let (body, limit) = if let Some(body) = text.strip_prefix(VOICE) {
+        (body, if nearby { VOICE_LIMIT } else { 21_000 })
+    } else if let Some(body) = text.strip_prefix(CALL) {
+        (body, 16_000)
+    } else {
+        return validate_message("text", text);
+    };
+    if !body.is_empty() && text.len() <= limit && body.bytes().all(|b|
+        b.is_ascii_alphanumeric() || b":+/=_-".contains(&b)) {
+        Ok(())
+    } else {
+        Err("Некорректные аудиоданные")
+    }
+}
+
 pub fn validate_message(kind: &str, text: &str) -> Result<(), &'static str> {
     match kind {
+        "voice" if text.starts_with(VOICE) => validate_wire(text, true),
         "text" if !text.trim().is_empty() && text.len() <= MAX_MESSAGE_BYTES => Ok(()),
         "text" => Err("Введите сообщение до 4096 байт UTF‑8."),
         "sticker" if STICKERS.contains(&text) => Ok(()),
@@ -33,6 +55,16 @@ mod tests {
         assert_eq!(username(" @Moon_42 ").unwrap(), "moon_42");
         assert!(username("mооn_42").is_err());
         assert!(username("_moon42").is_err());
+    }
+
+    #[test]
+    fn audio_bounds_are_separate_from_text() {
+        let long = format!("{VOICE}{}", "A".repeat(60_000));
+        assert!(validate_message("voice", &long).is_ok());
+        assert!(validate_message("text", &long).is_err());
+        assert!(validate_wire(&long, false).is_err());
+        assert!(validate_wire(&format!("{CALL}{}", "a".repeat(16001)), true).is_err());
+        assert!(validate_wire(&format!("{VOICE}bad!"), true).is_err());
     }
 
     #[test]

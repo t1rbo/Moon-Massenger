@@ -148,7 +148,7 @@ pub struct Packet {
 
 impl Packet {
     pub fn new(text: String) -> Result<Self> {
-        crate::mobile::validate_message("text", &text)?;
+        crate::mobile::validate_wire(&text, true)?;
         Ok(Self { id: random_value::<16>(), text })
     }
 }
@@ -167,7 +167,17 @@ fn send_to(secret: &str, key: &str, address: SocketAddr, packet: &Packet) -> Res
     read_handshake(&mut stream, &mut handshake)?;
     let mut transport = handshake.into_transport_mode()?;
     let bytes = Zeroizing::new(serde_json::to_vec(packet)?);
-    send_encrypted(&mut stream, &mut transport, &bytes)?;
+    if bytes.len() > MAX_FRAME - 16 {
+        // A binary length header cannot be mistaken for a JSON packet.
+        let mut header = [0u8; 5];
+        header[1..].copy_from_slice(&(bytes.len() as u32).to_be_bytes());
+        send_encrypted(&mut stream, &mut transport, &header)?;
+        for part in bytes.chunks(MAX_FRAME - 16) {
+            send_encrypted(&mut stream, &mut transport, part)?;
+        }
+    } else {
+        send_encrypted(&mut stream, &mut transport, &bytes)?;
+    }
     if read_encrypted(&mut stream, &mut transport)?.as_slice() != packet.id.as_bytes() {
         return Err("Нет подтверждения доставки".into());
     }
@@ -190,9 +200,24 @@ pub fn receive(
     }
     send_handshake(&mut stream, &mut handshake)?;
     let mut transport = handshake.into_transport_mode()?;
-    let packet: Packet = serde_json::from_slice(&read_encrypted(&mut stream, &mut transport)?)?;
+    let mut bytes = read_encrypted(&mut stream, &mut transport)?;
+    if bytes.len() == 5 && bytes[0] == 0 {
+        let size = u32::from_be_bytes(bytes[1..].try_into()?) as usize;
+        if !(MAX_FRAME - 15..=crate::mobile::VOICE_LIMIT + 100).contains(&size) {
+            return Err("Недопустимый размер записи".into());
+        }
+        bytes = Zeroizing::new(Vec::with_capacity(size));
+        while bytes.len() < size {
+            let part = read_encrypted(&mut stream, &mut transport)?;
+            if part.len() != (size - bytes.len()).min(MAX_FRAME - 16) {
+                return Err("Неполная запись".into());
+            }
+            bytes.extend_from_slice(&part);
+        }
+    }
+    let packet: Packet = serde_json::from_slice(&bytes)?;
     decode_fixed::<16>(&packet.id)?;
-    crate::mobile::validate_message("text", &packet.text)?;
+    crate::mobile::validate_wire(&packet.text, true)?;
     let id = packet.id.clone();
     persist(&peer, packet)?;
     send_encrypted(&mut stream, &mut transport, id.as_bytes())
@@ -214,6 +239,25 @@ mod tests {
         bytes[0] ^= 1;
         vault.ciphertext = encode(&bytes);
         assert!(unseal(&key, &vault).is_err());
+    }
+
+    #[test]
+    fn voice_crosses_multiple_authenticated_frames() {
+        let (a,b) = (crate::online::new_secret(),crate::online::new_secret());
+        let key = crate::online::public_key(&b).unwrap();
+        let sender = crate::online::public_key(&a).unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let text = format!("{}{}",crate::mobile::VOICE,"X".repeat(640_000));
+        let packet = Packet::new(text.clone()).unwrap();
+        let thread = std::thread::spawn(move || {
+            receive(listener.accept().unwrap().0,&b,|peer| peer==sender,|_,p|{
+                assert_eq!(p.text,text);
+                Ok(())
+            }).unwrap();
+        });
+        send_to(&a,&key,addr,&packet).unwrap();
+        thread.join().unwrap();
     }
 
     #[test]

@@ -1,13 +1,13 @@
 {
   "productName": "Moon",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "app.moonchat.mobile",
   "build": { "frontendDist": "../mobile" },
   "app": {
     "withGlobalTauri": true,
     "windows": [{ "title": "Moon", "width": 420, "height": 760 }],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' blob:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' blob:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": { "active": true, "icon": ["icons/icon.png"] }

@@ -14,8 +14,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Check mobile JavaScript
-        run: node --check mobile/moon.js
+        run: |
+          node --check mobile/moon.js
+          node --check mobile/audio.js
+          node --test tests/audio.mjs
       - name: Test messaging, encryption and offline delivery
         run: cargo test --locked --features nearby --all-targets
 

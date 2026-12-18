@@ -63,6 +63,14 @@
         </form>
         <div id="online-account" hidden>
           <b id="online-handle"></b>
+          <details class="relay">
+            <summary>Соединение для звонков</summary>
+            <small>По умолчанию звонки прямые. Для разных сетей укажи доверенный сервер STUN или TURN. Он увидит твой IP. Данные действуют до закрытия приложения.</small>
+            <label for="ice-url">Адрес сервера</label>
+            <input id="ice-url" placeholder="turn:example.org:3478" autocapitalize="none">
+            <label for="ice-user">Имя TURN</label><input id="ice-user" autocomplete="off">
+            <label for="ice-password">Пароль TURN</label><input type="password" id="ice-password" autocomplete="off">
+          </details>
           <p>Твой контрольный код</p>
           <output id="online-code" class="security-code"></output>
         </div>
@@ -78,9 +86,10 @@
       </div>
     </section>
     <section id="online-chat" class="screen" hidden>
-      <header><button id="online-back" class="back" aria-label="К поиску пользователей">‹</button><div><h2 id="online-title"></h2><small>Сквозное шифрование · ключ проверен</small></div></header>
+      <header><button id="online-back" class="back" aria-label="К поиску пользователей">‹</button><div><h2 id="online-title"></h2><small>Сквозное шифрование · ключ проверен</small></div><button id="online-call" class="pill">Звонок</button></header>
       <div id="online-messages" class="messages" aria-live="polite"></div>
       <form id="online-composer" class="row">
+        <button id="online-voice" type="button" aria-label="Голосовое сообщение">Голос</button>
         <input id="online-body" aria-label="Сообщение" placeholder="Сообщение" required>
         <button class="primary" aria-label="Отправить">↑</button>
       </form>
@@ -91,6 +100,7 @@
       <div id="stickers" class="stickers" hidden></div>
       <div class="tools">
         <button id="sticker-toggle" aria-expanded="false">Стикеры</button>
+        <button id="chat-voice">Голос</button>
         <button id="gif-button">GIF</button>
         <button id="file-button">Файл</button>
         <input id="gif-file" type="file" accept="image/gif,.gif" hidden>
@@ -155,6 +165,10 @@
           <label for="nearby-peers">Собеседник</label>
           <select id="nearby-peers"></select>
           <div id="nearby-thread" hidden>
+            <div class="row" id="nearby-audio">
+              <button id="nearby-voice">Голосовое</button>
+              <button id="nearby-call" class="primary">Позвонить</button>
+            </div>
             <div id="nearby-messages" class="messages" aria-live="polite"></div>
             <form id="nearby-composer" class="row">
               <input id="nearby-body" aria-label="Сообщение рядом" placeholder="Сообщение" required>
@@ -175,6 +189,24 @@
               </form>
             </details>
           </div>
+        </div>
+      </div>
+    </section>
+    <section id="audio-panel" hidden role="dialog" aria-modal="true" aria-label="Звук Moon">
+      <div class="audio-card">
+        <div id="audio-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 id="audio-name"></h2>
+        <p id="audio-state" role="status"></p>
+        <output id="audio-clock"></output>
+        <audio id="audio-preview" controls hidden></audio>
+        <audio id="audio-remote" autoplay></audio>
+        <div class="audio-controls">
+          <button id="audio-accept" class="primary" hidden>Ответить</button>
+          <button id="audio-sound" hidden>Включить звук</button>
+          <button id="audio-mute" hidden>Выключить микрофон</button>
+          <button id="audio-stop" hidden>Остановить</button>
+          <button id="audio-send" class="primary" hidden>Отправить</button>
+          <button id="audio-end">Отмена</button>
         </div>
       </div>
     </section>

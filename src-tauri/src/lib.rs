@@ -391,7 +391,7 @@ pub fn run() {
             cancel_upload, finish_upload, gif_data,
             online::account, online::register, online::find_user, online::verify_user,
             online::send_text, online::read_thread,
-            nearby::nearby_status, nearby::nearby_unlock, nearby::nearby_lock,
+            nearby::nearby_signal, nearby::nearby_signals, nearby::nearby_status, nearby::nearby_unlock, nearby::nearby_lock,
             nearby::nearby_add, nearby::nearby_queue, nearby::nearby_flush,
             nearby::nearby_sms_prepare, nearby::nearby_sms_import
         ])
